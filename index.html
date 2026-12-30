@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sebastian Foster | Electrical Engineering Portfolio</title>
+<meta name="description" content="Engineering portfolio of Sebastian Foster, electrical engineering student at Trinity University.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="top-bg"><header class="top">
+  <a class="brand" href="#top" id="brand"></a>
+  <nav aria-label="Main"><a href="#about">About</a><a href="#projects">Projects</a><a href="#contact">Contact</a><a id="resumeLink" href="#">Resume</a></nav>
+</header></div>
+
+<main id="home" class="wrap">
+  <section class="hero" id="top">
+    <h1 id="name"></h1>
+    <p id="tagline"></p>
+    <svg class="wave" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" vector-effect="non-scaling-stroke" d="M0 50H100V10H200V50H300V10H400V50H500V10H600V50H700V10H800V50H900V10H1000V50H1100V10H1200"/></svg>
+  </section>
+  <section id="about"><h2>About</h2><div class="about"><div id="aboutText"></div><dl id="skills"></dl></div></section>
+  <section id="projects"><h2>Projects</h2><div class="tabs" id="tabs" role="tablist" aria-label="Project categories"></div><div class="grid" id="grid"></div></section>
+  <section id="contact"><h2>Contact</h2><p>Interested in my work or want to collaborate? Get in touch.</p><div id="contactLinks"></div></section>
+</main>
+
+<main id="detail" class="wrap detail" hidden></main>
+<footer id="footer"></footer>
+
+<script src="projects.js"></script>
+<script>
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='text')e.textContent=v;else if(x==='class')e.className=v;else e.setAttribute(x,v)}k.flat().forEach(c=>c!=null&&e.append(c));return e};
+const $=id=>document.getElementById(id);
+const placeholder=(src,cls='missing')=>h('div',{class:cls,text:'Image not found. Add the file at '+src});
+let activeTab='All';
+
+function buildStatic(){
+  document.title=PROFILE.name+' | Electrical Engineering Portfolio';
+  $('name').textContent=PROFILE.name;
+  $('brand').textContent="Sebastian Foster's Engineering Portfolio";
+  $('tagline').textContent=PROFILE.tagline;
+  $('resumeLink').href=PROFILE.resume;
+  PROFILE.about.forEach(t=>$('aboutText').append(h('p',{text:t})));
+  for(const[k,v]of Object.entries(PROFILE.skills)){$('skills').append(h('dt',{text:k}),h('dd',{text:v.join(', ')}))}
+  $('contactLinks').append(
+    h('a',{class:'btn',href:'mailto:'+PROFILE.email,text:PROFILE.email}),
+    h('a',{class:'btn',href:PROFILE.linkedin,target:'_blank',rel:'noopener',text:'LinkedIn'}),
+    h('a',{class:'btn',href:PROFILE.resume,text:'Download resume'}));
+  $('footer').textContent='© '+new Date().getFullYear()+' '+PROFILE.name;
+}
+
+function buildTabs(){
+  const cats=['All',...new Set(PROJECTS.map(p=>p.category))];
+  $('tabs').replaceChildren(...cats.map(c=>{
+    const b=h('button',{role:'tab',type:'button','aria-selected':String(c===activeTab),text:c});
+    b.onclick=()=>{activeTab=c;buildTabs();buildGrid()};
+    return b}));
+}
+
+function buildGrid(){
+  const list=PROJECTS.filter(p=>activeTab==='All'||p.category===activeTab);
+  $('grid').replaceChildren(...list.map(p=>{
+    const first=p.cover?{src:p.cover}:(p.media||[]).find(m=>m.type==='image');
+    const cover=h('div',{class:'cover'});
+    if(first){const img=h('img',{src:first.src,alt:'',loading:'lazy'});img.onerror=()=>cover.replaceChildren('No image yet');cover.append(img)}
+    else cover.textContent='No image yet';
+    return h('a',{class:'card',href:'#project-'+p.id},cover,
+      h('div',{class:'card-body'},h('div',{class:'meta',text:p.category+' | '+p.year}),h('h3',{text:p.title}),h('p',{text:p.summary}),
+      h('ul',{class:'tags'},(p.tools||[]).map(t=>h('li',{text:t})))))}));
+}
+
+function mediaItem(m){
+  const cap=m.caption?h('figcaption',{text:m.caption}):null;
+  if(m.type==='image'){const img=h('img',{src:m.src,alt:m.caption||'',loading:'lazy'});const f=h('figure',{},img,cap);img.onerror=()=>img.replaceWith(placeholder(m.src));return f}
+  if(m.type==='video')return h('figure',{},h('video',{controls:'',preload:'metadata',src:m.src}),cap);
+  if(m.type==='youtube')return h('figure',{},h('iframe',{src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(m.id),title:m.caption||'Project video',allowfullscreen:'',loading:'lazy'}),cap);
+  return null;
+}
+
+function showDetail(p){
+  $('home').hidden=true;$('detail').hidden=false;
+  document.title=p.title+' | '+PROFILE.name;
+  const gallery=h('div',{class:'gallery'},(p.media||[]).map(mediaItem));
+  if(!p.media||!p.media.length)gallery.append(h('div',{class:'empty',text:'No photos or videos yet. Add them to this project in projects.js.'}));
+  const side=h('aside',{},h('h2',{text:'Topics'}),h('ul',{class:'list'},(p.topics||[]).map(t=>h('li',{text:t}))));
+  if(p.highlights&&p.highlights.length)side.append(h('h2',{text:'Highlights'}),h('ul',{class:'list'},p.highlights.map(t=>h('li',{text:t}))));
+  if(p.links&&p.links.length)side.append(h('h2',{text:'Links'}),...p.links.map(l=>h('a',{class:'btn',href:l.url,target:'_blank',rel:'noopener',text:l.label})));
+  $('detail').replaceChildren(
+    h('a',{href:'#projects',text:'Back to all projects'}),
+    h('h1',{text:p.title}),
+    h('div',{class:'meta',text:[p.category,p.year,p.role].filter(Boolean).join(' | ')}),
+    h('p',{class:'lede',text:p.summary}),
+    gallery,
+    h('div',{class:'detail-grid'},h('div',{},(p.description||[]).map(t=>h('p',{text:t}))),side));
+  window.scrollTo(0,0);
+}
+
+function route(){
+  const hash=location.hash;
+  const p=hash.startsWith('#project-')&&PROJECTS.find(x=>'#project-'+x.id===hash);
+  if(p)return showDetail(p);
+  document.title=PROFILE.name+' | Electrical Engineering Portfolio';
+  $('detail').hidden=true;$('home').hidden=false;
+  const t=hash.length>1&&document.getElementById(hash.slice(1));
+  t?t.scrollIntoView():window.scrollTo(0,0);
+}
+
+buildStatic();buildTabs();buildGrid();route();
+window.addEventListener('hashchange',route);
+</script>
+</body>
+</html>
